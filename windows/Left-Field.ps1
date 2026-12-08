@@ -53,20 +53,60 @@ function Find-LeftFieldPort {
     return $selectedPorts[0]
 }
 
+function Get-WindowBounds($workArea) {
+    $width = [Math]::Min(780, $workArea.Width)
+    $height = [Math]::Min(620, $workArea.Height)
+    [pscustomobject]@{
+        Width = $width
+        Height = $height
+        X = $workArea.Left + [Math]::Floor(($workArea.Width - $width) / 2)
+        Y = $workArea.Top + [Math]::Floor(($workArea.Height - $height) / 2)
+    }
+}
+
 function Open-Mapper($edge) {
     $shell = New-Object -ComObject WScript.Shell
-    if ($shell.AppActivate('Left-Field | USB Mapper')) { return }
+    if ($shell.AppActivate('Left-Field Mapper')) { return }
 
+    Add-Type -AssemblyName System.Windows.Forms
+    $screen = [System.Windows.Forms.Screen]::FromPoint([System.Windows.Forms.Cursor]::Position)
+    $bounds = Get-WindowBounds $screen.WorkingArea
     $mapperUri = ([Uri]::new($mapperPath)).AbsoluteUri
-    $profile = Join-Path $appHome 'EdgeProfile'
+    # A fresh profile avoids reusing app-mode window placement from the first release.
+    $profile = Join-Path $appHome 'EdgeWindowProfile'
     $edgeArguments = @(
         ('--user-data-dir="' + $profile + '"')
-        ('--app="' + $mapperUri + '"')
-        '--window-size=740,620'
+        '--new-window'
+        ('--window-size=' + $bounds.Width + ',' + $bounds.Height)
+        ('--window-position=' + $bounds.X + ',' + $bounds.Y)
+        '--disable-gpu'
         '--no-first-run'
         '--no-default-browser-check'
+        ('"' + $mapperUri + '"')
     )
     Start-Process -FilePath $edge -ArgumentList $edgeArguments
+}
+
+function Stop-LeftFieldWatcher {
+    if (!(Test-Path -LiteralPath $settingsPath -PathType Leaf)) { return }
+
+    # The previous release also exits when device.txt disappears.
+    $previous = Get-Content -LiteralPath $settingsPath -Raw
+    Remove-Item -LiteralPath $settingsPath
+    $watcher = [System.Threading.Mutex]::new($false, 'Local\LeftFieldMapperWatcher')
+    $stopped = $false
+    try {
+        try { $stopped = $watcher.WaitOne(8000) }
+        catch [System.Threading.AbandonedMutexException] { $stopped = $true }
+        if (!$stopped) { throw 'The previous watcher is still exiting. Please rerun setup.' }
+    } finally {
+        if ($stopped) {
+            $watcher.ReleaseMutex()
+        } else {
+            Set-Content -LiteralPath $settingsPath -Value $previous -NoNewline -Encoding UTF8
+        }
+        $watcher.Dispose()
+    }
 }
 
 function Watch-LeftField {
@@ -107,6 +147,7 @@ switch ($Mode) {
         $device = Find-LeftFieldPort
         $installedScript = Join-Path $appHome 'Left-Field.ps1'
         $null = New-Item -ItemType Directory -Path $appHome -Force
+        Stop-LeftFieldWatcher
         Copy-Item -LiteralPath $PSCommandPath -Destination $installedScript -Force
         Copy-Item -LiteralPath $sourceMapper -Destination $mapperPath -Force
         Set-Content -LiteralPath $settingsPath -Value $device.InstanceId -Encoding UTF8
@@ -124,7 +165,7 @@ switch ($Mode) {
     'Watch' { Watch-LeftField }
     'Disable' {
         Remove-Item -LiteralPath $shortcutPath -ErrorAction SilentlyContinue
-        Remove-Item -LiteralPath $settingsPath -ErrorAction SilentlyContinue
+        Stop-LeftFieldWatcher
         Write-Host 'Left-Field auto-open is disabled.'
     }
 }

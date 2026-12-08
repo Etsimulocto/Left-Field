@@ -52,3 +52,20 @@ button:hover:enabled { border-color: var(--copper); }
   .workspace { grid-template-columns: 1fr; }
   .surface { width: min(100%, 430px); justify-self: center; }
 }
+
+@media (min-width: 651px) and (max-height: 620px) {
+  main { padding: 12px 20px; }
+  h1 { font-size: 2rem; }
+  .subtitle { margin-bottom: 4px; }
+  #status { min-height: 0; margin: 8px 0; }
+  #hardware { margin: 0 0 10px; }
+  .workspace { gap: 16px; }
+  .surface { width: min(100%, 320px); justify-self: center; }
+  .editor { padding: 12px; font-size: .9rem; }
+  .editor h2 { margin-bottom: 8px; font-size: 1.12rem; }
+  .editor button, #shortcut { padding: .36rem .55rem; }
+  .encoder { margin-bottom: 10px; }
+  #help { margin-top: 6px; }
+  #invalid:empty { margin: 0; min-height: 0; }
+  .test { margin: 8px 0; }
+}

@@ -39,7 +39,7 @@ Use 3.3 V I²C pull-ups. Most breakouts already provide them. On an Adafruit MPR
 
 ### Windows auto-open
 
-Extract the Windows mapper package and run **Install Auto-Open.cmd** with Left-Field connected over native USB and running normally. If Windows does not expose the USB product name, enter the COM port that works in the mapper. Setup registers a per-user startup shortcut and starts watching for the selected USB serial interface. Plugging that board in opens or focuses the mapper in a resizable Edge app window. Click **Connect USB** to grant browser access and start editing. If Windows gives the device a different identity after moving it to another socket, rerun setup for that port.
+Extract the Windows mapper package and run **Install Auto-Open.cmd** with Left-Field connected over native USB and running normally. If Windows does not expose the USB product name, enter the COM port that works in the mapper. Setup registers a per-user startup shortcut and starts watching for the selected USB serial interface. Plugging that board in opens or focuses the mapper in a resizable Edge window centered on the monitor containing the pointer. Re-run the installer to replace an earlier watcher. Click **Connect USB** to grant browser access and start editing. If Windows gives the device a different identity after moving it to another socket, rerun setup for that port.
 
 Run **Disable Auto-Open.cmd** to turn off the startup watcher.
 
