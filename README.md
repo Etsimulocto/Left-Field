@@ -12,7 +12,7 @@ The drawing establishes placement only. Measure the actual OLED board, active di
 
 ## Prototype wiring
 
-Assumes an ESP32-S3 development board with native USB exposed, an MPR121 breakout, a 3.3 V-compatible 128×64 SSD1306 I²C OLED at `0x3C`, and an optional passive push encoder such as an HW-040. Confirm that the development board exposes the GPIOs below and their board markings match the GPIO numbers. Connect with USB unplugged.
+Assumes an ESP32-S3 development board with native USB exposed, an MPR121 breakout, a 3.3 V-compatible 128×64 SSD1306 I²C OLED at `0x3C` or `0x3D`, and an optional passive push encoder such as an HW-040. Confirm that the development board exposes the GPIOs below and their board markings match the GPIO numbers. Connect with USB unplugged.
 
 | Part | Pin | ESP32-S3 connection |
 | --- | --- | --- |
@@ -33,7 +33,7 @@ Use 3.3 V I²C pull-ups. Most breakouts already provide them. On an Adafruit MPR
 1. Install the Espressif Arduino ESP32 3.x board package and select the matching ESP32-S3 board. Install **Adafruit MPR121**, **Adafruit SSD1306**, and their dependencies through Library Manager.
 2. Open [LeftField.ino](firmware/LeftField/LeftField.ino). Select **USB Mode → USB-OTG (TinyUSB)** and **USB CDC On Boot → Disabled**. The sketch creates its own CDC port alongside the HID keyboard.
 3. Upload through the board's USB-to-UART port if it has one, or enter download mode manually with BOOT and RESET. This sketch disables reboot via CDC signaling. After upload, connect the PC to the board's **native USB** connector. A CP210x port alone cannot present the keyboard interface.
-4. Start the unit with your hand clear of the electrodes. The OLED shows the last input. If it shows `NO TOUCH`, check the MPR121 address, power and I²C lines.
+4. Start the unit with your hand clear of the electrodes. The OLED briefly inverts on each input and shows the saved shortcut, or `UNASSIGNED`. The mapper mirrors that feedback and reports whether the OLED and touch sensor respond on I²C. If the OLED responds but stays blank, verify that the panel uses the SSD1306 controller. If it shows `NO TOUCH`, check the MPR121 address, power and I²C lines.
 
 ## Map the controls
 

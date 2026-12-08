@@ -29,6 +29,7 @@ let revision = 0;
 let dirty = false;
 let connection = null;
 let opening = false;
+let flashTimer;
 
 function encodeShortcut(value) {
   if (!value.trim()) return "0000";
@@ -44,16 +45,19 @@ function encodeShortcut(value) {
   return [mask, key].map(byte => byte.toString(16).padStart(2, "0")).join("").toUpperCase();
 }
 
+function decodeShortcut(item) {
+  if (!/^[0-9A-F]{4}$/.test(item)) throw new Error("The device sent an invalid shortcut.");
+  if (item === "0000") return "";
+  const mask = parseInt(item.slice(0, 2), 16);
+  const usage = parseInt(item.slice(2), 16);
+  const key = keyNames.get(usage);
+  if (mask > 15 || !key) throw new Error("The map contains a key this editor does not support.");
+  return [...modifiers.filter((_, i) => mask & (1 << i)), key].join("+");
+}
+
 function decodeMap(hex) {
   if (!/^(?:[0-9A-F]{4}){12}$/.test(hex)) throw new Error("The device sent an invalid map.");
-  return hex.match(/.{4}/g).map(item => {
-    if (item === "0000") return "";
-    const mask = parseInt(item.slice(0, 2), 16);
-    const usage = parseInt(item.slice(2), 16);
-    const key = keyNames.get(usage);
-    if (mask > 15 || !key) throw new Error("The map contains a key this editor does not support.");
-    return [...modifiers.filter((_, i) => mask & (1 << i)), key].join("+");
-  });
+  return hex.match(/.{4}/g).map(decodeShortcut);
 }
 
 function render() {
@@ -83,6 +87,7 @@ function render() {
 function select(index) {
   selected = index;
   get("selection").textContent = names[index];
+  get("screen-label").textContent = "LEFT-FIELD";
   get("screen").textContent = names[index].toUpperCase();
   get("shortcut").value = entries[index];
   render();
@@ -95,12 +100,19 @@ function updateShortcut(value) {
   render();
 }
 
-function showInput(index) {
-  get("screen").textContent = names[index].toUpperCase();
+function showInput(index, combo) {
+  get("screen-label").textContent = names[index].toUpperCase();
+  get("screen").textContent = combo || "Unassigned";
+  const oled = get("oled");
+  clearTimeout(flashTimer);
   for (const button of buttons) button.classList.remove("hit");
   const button = buttons[index];
   button.classList.add("hit");
-  setTimeout(() => button.classList.remove("hit"), 220);
+  oled.classList.add("hit");
+  flashTimer = setTimeout(() => {
+    button.classList.remove("hit");
+    oled.classList.remove("hit");
+  }, 220);
 }
 
 function addControl(index, button) {
@@ -136,6 +148,7 @@ async function disconnect(session, message = "USB disconnected.") {
   connection = null;
   clearInterval(session.heartbeat);
   get("mode").textContent = "";
+  get("hardware").hidden = true;
   render();
   try {
     await session.reader.cancel();
@@ -190,9 +203,23 @@ function receive(session, line) {
     if (get("test").checked) get("mode").textContent = "Keyboard output paused";
   } else if (line === "MODE RUN") {
     if (!get("test").checked) get("mode").textContent = "Keyboard output active";
-  } else if (line.startsWith("INPUT ")) {
-    const index = Number(line.slice(6)) - 1;
-    if (Number.isInteger(index) && index >= 0 && index < names.length) showInput(index);
+  } else if (line.startsWith("HW ")) {
+    const match = /^HW (00|3C|3D) ([01])$/.exec(line);
+    if (!match) return;
+    session.hardwareStatus = true;
+    const [, address, touch] = match;
+    const oled = address === "00" ? "OLED not detected" : "OLED responded at 0x" + address;
+    get("hardware").textContent = oled + " · " + (touch === "1" ? "Touch sensor ready" : "Touch sensor not detected");
+    get("hardware").hidden = false;
+  } else if (line.startsWith("CHORD ") || (!session.hardwareStatus && line.startsWith("INPUT "))) {
+    const [, control, hex] = line.split(" ");
+    const index = Number(control) - 1;
+    if (!Number.isInteger(index) || index < 0 || index >= names.length) return;
+    try {
+      showInput(index, hex ? decodeShortcut(hex) : session.savedEntries?.[index]);
+    } catch {
+      showInput(index, "Unknown key");
+    }
   } else if (line.startsWith("MAP ") || line.startsWith("SAVED ")) {
     const pending = session.pending;
     if (!pending) return;
@@ -200,6 +227,7 @@ function receive(session, line) {
     const saved = line.startsWith("SAVED ");
     try {
       const incoming = decodeMap(line.slice(saved ? 6 : 4));
+      session.savedEntries = incoming;
       if (pending.revision === revision) {
         entries = incoming;
         dirty = false;

@@ -14,11 +14,12 @@
       <button id="connect" class="primary" type="button">Connect USB</button>
     </header>
     <p id="status" role="status">USB disconnected. Select a control to edit its shortcut.</p>
+    <p id="hardware" role="status" hidden></p>
     <div class="workspace">
       <section class="surface" aria-label="Left-Field control layout">
         <div class="backplate"></div>
         <div class="handrest"></div>
-        <div class="oled" aria-hidden="true"><small>LEFT-FIELD</small><strong id="screen">PAD 1</strong></div>
+        <div class="oled" id="oled" aria-hidden="true"><small id="screen-label">LEFT-FIELD</small><strong id="screen">PAD 1</strong></div>
         <div id="pads"></div>
         <button class="knob" id="knob" title="Knob press" aria-label="Knob press" type="button"></button>
       </section>

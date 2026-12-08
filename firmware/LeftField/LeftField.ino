@@ -38,18 +38,25 @@ Adafruit_SSD1306 display(128, 64, &Wire, -1, 400000, 400000);
 Shortcut shortcuts[ControlCount] = {};
 bool storageReady;
 bool touchReady;
-bool displayReady;
+uint8_t displayAddress;
 bool muted;
 bool displayDirty = true;
+bool flashRequested;
+bool displayInverted;
+uint32_t flashStarted;
 uint32_t encoderMoved;
 int lastControl = -1;
 
 void activate(uint8_t control) {
   lastControl = control;
   displayDirty = true;
-  if (configPort) configPort.printf("INPUT %u\n", unsigned(control + 1));
-
+  flashRequested = true;
   const Shortcut &shortcut = shortcuts[control];
+  if (configPort) {
+    configPort.printf("INPUT %u\nCHORD %u %02X%02X\n",
+                      unsigned(control + 1), unsigned(control + 1),
+                      unsigned(shortcut.modifiers), unsigned(shortcut.key));
+  }
   if (muted || !shortcut.key) return;
 
   // Send the chord as a single report, then release all its keys together.
@@ -107,6 +114,7 @@ void setMuted(bool value) {
 void handleCommand(const char *command) {
   if (strcmp(command, "HELLO") == 0) {
     configPort.println("LEFTFIELD 1");
+    configPort.printf("HW %02X %u\n", unsigned(displayAddress), unsigned(touchReady));
   } else if (strcmp(command, "GET") == 0) {
     sendMap("MAP");
   } else if (strcmp(command, "TEST") == 0) {
@@ -127,6 +135,7 @@ void handleCommand(const char *command) {
       return;
     }
     memcpy(shortcuts, incoming, sizeof shortcuts);
+    displayDirty = true;
     sendMap("SAVED");
   }
 }
@@ -208,31 +217,112 @@ void pollPads() {
   }
 }
 
+void printKeyName(uint8_t key) {
+  if (key >= 4 && key <= 29) {
+    display.write('A' + key - 4);
+  } else if (key >= 30 && key <= 39) {
+    display.write(key == 39 ? '0' : '1' + key - 30);
+  } else if (key >= 58 && key <= 69) {
+    display.printf("F%u", unsigned(key - 57));
+  } else {
+    // USB keyboard usages 40–57 and 70–83, matching the mapper's key labels.
+    static const char *const mainKeys[] = {
+      "Enter", "Esc", "Backspace", "Tab", "Space", "Minus", "Equals",
+      "LeftBracket", "RightBracket", "Backslash", nullptr, "Semicolon",
+      "Quote", "Grave", "Comma", "Period", "Slash", "CapsLock"
+    };
+    static const char *const navKeys[] = {
+      "PrintScreen", "ScrollLock", "Pause", "Insert", "Home", "PageUp",
+      "Delete", "End", "PageDown", "Right", "Left", "Down", "Up", "NumLock"
+    };
+    const char *name = nullptr;
+    if (key >= 40 && key <= 57) name = mainKeys[key - 40];
+    else if (key >= 70 && key <= 83) name = navKeys[key - 70];
+    else if (key == 101) name = "Menu";
+    if (name) {
+      if (strlen(name) > 10) display.setTextSize(1);
+      display.print(name);
+    } else {
+      display.printf("Key %02X", unsigned(key));
+    }
+  }
+}
+
+void drawShortcut() {
+  const Shortcut &shortcut = shortcuts[lastControl];
+  display.setTextSize(1);
+  display.setCursor(0, 15);
+  if (lastControl < PadCount) display.printf("PAD %d", lastControl + 1);
+  else if (lastControl == Clockwise) display.print("KNOB CW");
+  else if (lastControl == Counterclockwise) display.print("KNOB CCW");
+  else display.print("KNOB PRESS");
+
+  if (shortcut.modifiers) {
+    static const char *const labels[] = {"Ctrl", "Shift", "Alt", "Win"};
+    display.setCursor(0, 29);
+    for (uint8_t i = 0; i < 4; ++i) {
+      if (shortcut.modifiers & (1 << i)) {
+        if (display.getCursorX()) display.print('+');
+        display.print(labels[i]);
+      }
+    }
+    display.print('+');
+  }
+  display.setCursor(0, 43);
+  display.setTextSize(2);
+  if (shortcut.key) printKeyName(shortcut.key);
+  else display.print("UNASSIGNED");
+}
+
 void refreshDisplay() {
-  if (!displayReady || !displayDirty) return;
+  if (!displayAddress) return;
+  const uint32_t now = millis();
+  if (displayInverted && now - flashStarted >= 125) {
+    display.invertDisplay(false);
+    displayInverted = false;
+  }
   static uint32_t lastRefresh = 0;
-  if (millis() - lastRefresh < 100 ||
-      (UseEncoder && millis() - encoderMoved < 80)) return;
-  lastRefresh = millis();
+  if (!displayDirty || now - lastRefresh < 45 ||
+      (UseEncoder && now - encoderMoved < 45)) return;
+  lastRefresh = now;
   displayDirty = false;
   display.clearDisplay();
   display.setTextColor(SSD1306_WHITE);
   display.setTextSize(1);
   display.setCursor(0, 0);
   display.print(muted ? "LEFT-FIELD   TEST" : "LEFT-FIELD   KEYS");
-  display.setCursor(0, 18);
-  display.setTextSize(2);
-  if (lastControl < 0) display.print(touchReady ? "READY" : "NO TOUCH");
-  else if (lastControl < PadCount) display.printf("PAD %d", lastControl + 1);
-  else if (lastControl == Clockwise) display.print("KNOB CW");
-  else if (lastControl == Counterclockwise) display.print("KNOB CCW");
-  else display.print("KNOB PRESS");
-  if (!touchReady) {
-    display.setCursor(0, 49);
-    display.setTextSize(1);
-    display.print("Check MPR121 wiring");
+  if (lastControl < 0) {
+    display.setCursor(0, 23);
+    display.setTextSize(2);
+    display.print(touchReady ? "READY" : "NO TOUCH");
+    if (!touchReady) {
+      display.setCursor(0, 49);
+      display.setTextSize(1);
+      display.print("Check MPR121 wiring");
+    }
+  } else {
+    drawShortcut();
   }
   display.display();
+  if (flashRequested) {
+    flashRequested = false;
+    if (!displayInverted) display.invertDisplay(true);
+    displayInverted = true;
+    flashStarted = millis();
+  }
+}
+
+void beginDisplay() {
+  // Probe first because begin() can succeed even when no display ACKs on I2C.
+  const uint8_t addresses[] = {0x3C, 0x3D};
+  for (uint8_t address : addresses) {
+    Wire.beginTransmission(address);
+    if (Wire.endTransmission() == 0 &&
+        display.begin(SSD1306_SWITCHCAPVCC, address, false, false)) {
+      displayAddress = address;
+      return;
+    }
+  }
 }
 
 void setup() {
@@ -254,11 +344,7 @@ void setup() {
   }
   Wire.begin(SdaPin, SclPin, 400000);
   touchReady = touch.begin(0x5A, &Wire);
-  // Probe the address because SSD1306 begin() can succeed with a missing panel.
-  Wire.beginTransmission(0x3C);
-  if (Wire.endTransmission() == 0) {
-    displayReady = display.begin(SSD1306_SWITCHCAPVCC, 0x3C, true, false);
-  }
+  beginDisplay();
 
   USB.productName("Left-Field");
   keyboard.begin();

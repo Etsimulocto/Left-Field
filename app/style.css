@@ -15,6 +15,7 @@ h2 { margin: 0 0 18px; font-size: 1.4rem; }
 p { margin: 0; }
 .subtitle { font-size: .68rem; font-weight: 750; letter-spacing: .18em; color: var(--copper); margin-bottom: 8px; }
 #status { min-height: 2.75em; margin: 18px 0 12px; color: #e2c9b7; }
+#hardware { margin: -12px 0 16px; color: #a2eee7; font-size: .85rem; }
 .workspace { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(280px, 1fr); gap: 24px; align-items: start; }
 .surface { aspect-ratio: 1; position: relative; isolation: isolate; }
 .backplate { position: absolute; inset: 3%; border: 1px solid #725b4a; border-radius: 7% 10% 12% 10%; background: linear-gradient(145deg, #392b25, #604330 50%, #2a2323); box-shadow: 0 12px 30px #0007; }
@@ -31,9 +32,10 @@ button:hover:enabled { border-color: var(--copper); }
 .pad.hit, .knob.hit, .encoder button.hit { color: #211307; background: #ffbe8c; }
 .knob { top: 53%; left: 71%; width: 12%; background: repeating-conic-gradient(#7b716c 0 7deg, #302e30 7deg 19deg); border: 2px solid #b7a196; }
 .knob::before { content: ""; inset: 14%; position: absolute; background: radial-gradient(circle at 40% 33%, #5d5656, #211f21); border: 1px solid #a08877; border-radius: 50%; }
-.oled { position: absolute; top: 13%; left: 71%; width: 22%; aspect-ratio: 1.75; transform: rotate(-17deg); border: 2px solid #75827c; border-radius: 5px; background: #11191b; color: #a2eee7; display: grid; place-content: center; padding: 3px; font: clamp(8px, 1.2vw, 12px) ui-monospace, monospace; }
+.oled { position: absolute; top: 13%; left: 71%; width: 22%; aspect-ratio: 1.75; transform: rotate(-17deg); border: 2px solid #75827c; border-radius: 5px; background: #11191b; color: #a2eee7; display: grid; align-content: center; text-align: center; padding: 4px; font: clamp(8px, 1.2vw, 12px) ui-monospace, monospace; }
 .oled small { font-size: .8em; }
-.oled strong { font-size: 1.1em; }
+.oled strong { font-size: 1.1em; line-height: 1.05; overflow-wrap: anywhere; }
+.oled.hit { background: #a2eee7; color: #11191b; }
 .editor { background: #242122; border: 1px solid #3c3638; padding: clamp(16px, 3vw, 26px); border-radius: 14px; }
 .encoder, .actions, .edit-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .encoder { margin: 0 0 24px; font-size: .83rem; }
