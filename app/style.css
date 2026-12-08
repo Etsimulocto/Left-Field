@@ -48,7 +48,7 @@ button:hover:enabled { border-color: var(--copper); }
 .test { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
 .test input { accent-color: var(--copper); }
 #mode { color: #a2eee7; }
-@media (max-width: 710px) {
+@media (max-width: 650px) {
   .workspace { grid-template-columns: 1fr; }
   .surface { width: min(100%, 430px); justify-self: center; }
 }
