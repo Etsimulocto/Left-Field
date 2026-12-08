@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Left-Field | USB Mapper</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="mapper.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <div><p class="subtitle">QUARTERBITGAMES</p><h1>Left-Field</h1></div>
+      <button id="connect" class="primary" type="button">Connect USB</button>
+    </header>
+    <p id="status" role="status">USB disconnected. Select a control to edit its shortcut.</p>
+    <div class="workspace">
+      <section class="surface" aria-label="Left-Field control layout">
+        <div class="backplate"></div>
+        <div class="handrest"></div>
+        <div class="oled" aria-hidden="true"><small>LEFT-FIELD</small><strong id="screen">PAD 1</strong></div>
+        <div id="pads"></div>
+        <button class="knob" id="knob" title="Knob press" aria-label="Knob press" type="button"></button>
+      </section>
+      <section class="editor" aria-labelledby="selection">
+        <h2 id="selection">Pad 1</h2>
+        <div class="encoder" id="encoder" aria-label="Optional encoder"></div>
+        <label for="shortcut">Keyboard shortcut</label>
+        <div class="edit-row">
+          <input id="shortcut" type="text" placeholder="Unassigned" autocomplete="off" spellcheck="false" maxlength="70" aria-describedby="help invalid">
+          <button id="clear" type="button">Clear</button>
+        </div>
+        <p id="help">Use one key with optional Ctrl, Shift, Alt or Win. Example <kbd>Ctrl+Shift+S</kbd>.</p>
+        <p id="invalid" role="alert"></p>
+        <label class="test"><input id="test" type="checkbox" checked disabled> Test mode <span id="mode"></span></label>
+        <div class="actions">
+          <button id="read" type="button" disabled>Read from device</button>
+          <button id="save" class="primary" type="button" disabled>Save to device</button>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
