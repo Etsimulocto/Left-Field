@@ -12,17 +12,17 @@ The drawing establishes placement only. Measure the actual OLED board, active di
 
 ## Prototype wiring
 
-Assumes an ESP32-S3 development board with native USB exposed, an MPR121 breakout, a 3.3 V-compatible 128×64 SSD1306 I²C OLED at `0x3C` or `0x3D`, and an optional passive push encoder such as an HW-040. Confirm that the development board exposes the GPIOs below and their board markings match the GPIO numbers. Connect with USB unplugged.
+Assumes an ESP32-S3 development board with native USB exposed, an MPR121 breakout, a 3.3 V-compatible 128×64 SSD1306 I²C OLED at `0x3C` or `0x3D`, and an optional passive push encoder such as an HW-040. Confirm that the development board exposes the GPIOs below and their board markings match the GPIO numbers. The I²C pins match the HappyJarz OLED wiring. Connect with USB unplugged.
 
 | Part | Pin | ESP32-S3 connection |
 | --- | --- | --- |
 | MPR121 and OLED | SDA | GPIO 8 |
-| MPR121 and OLED | SCL | GPIO 9 |
+| MPR121 and OLED | SCL | GPIO 6 |
 | MPR121 and OLED | 3.3 V-compatible supply input and GND | 3V3 and GND |
 | MPR121 | ADDR | Default low, `0x5A` |
 | MPR121 | E0 through E8 | Copper pads 1 through 9 in order |
-| Encoder | CLK / A and DT / B | GPIO 4 and GPIO 5 |
-| Encoder | SW | GPIO 6 |
+| Encoder | CLK / A and DT / B | GPIO 15 and GPIO 16 |
+| Encoder | SW | GPIO 17 |
 | Encoder | Common / GND | GND |
 | Encoder module with VCC / + | Supply for pull-ups, if present | 3V3 |
 

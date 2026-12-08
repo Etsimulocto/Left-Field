@@ -17,10 +17,10 @@ constexpr uint8_t Clockwise = 9;
 constexpr uint8_t Counterclockwise = 10;
 constexpr uint8_t KnobPress = 11;
 constexpr int SdaPin = 8;
-constexpr int SclPin = 9;
-constexpr int EncoderA = 4;
-constexpr int EncoderB = 5;
-constexpr int EncoderSwitch = 6;
+constexpr int SclPin = 6;  // Matches the HappyJarz OLED wiring.
+constexpr int EncoderA = 15;
+constexpr int EncoderB = 16;
+constexpr int EncoderSwitch = 17;
 constexpr bool UseEncoder = true;
 constexpr int EncoderTransitions = 4;  // Check the actual encoder's detent spacing.
 
